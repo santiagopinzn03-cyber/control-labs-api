@@ -1,0 +1,40 @@
+CREATE TABLE IF NOT EXISTS users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email VARCHAR(255) UNIQUE NOT NULL,
+  nombre VARCHAR(150) NOT NULL,
+  rol VARCHAR(20) NOT NULL,
+  password_hash TEXT,
+  activo BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMPTZ(6) DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS rooms (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  nombre VARCHAR(100) UNIQUE NOT NULL,
+  bloque VARCHAR(50) NOT NULL,
+  capacidad_pcs INT NOT NULL,
+  estado VARCHAR(20) DEFAULT 'OPERATIVO' NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS equipment (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  placa_sena VARCHAR(50) UNIQUE NOT NULL,
+  codigo_activo VARCHAR(100) UNIQUE NOT NULL,
+  tipo VARCHAR(50) NOT NULL,
+  room_id UUID REFERENCES rooms(id) ON UPDATE NO ACTION,
+  estado VARCHAR(20) DEFAULT 'OPERATIVO' NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS loans (
+  id BIGSERIAL PRIMARY KEY,
+  room_id UUID REFERENCES rooms(id) ON UPDATE NO ACTION,
+  instructor_id UUID REFERENCES users(id) ON UPDATE NO ACTION,
+  guarda_id UUID REFERENCES users(id) ON UPDATE NO ACTION,
+  numero_pc INT NOT NULL,
+  estado VARCHAR(24) DEFAULT 'PENDIENTE_APROBACION' NOT NULL,
+  created_at TIMESTAMPTZ(6) DEFAULT NOW(),
+  accepted_at TIMESTAMPTZ(6)
+);
+
+CREATE INDEX IF NOT EXISTS idx_loans_room_created ON loans(room_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_equipment_room ON equipment(room_id);

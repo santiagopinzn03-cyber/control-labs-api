@@ -53,4 +53,8 @@ export class InMemoryLoanRepository implements LoanRepository {
     this.loans.set(id, updated);
     return { ...updated };
   }
+
+  public async isActiveInstructor(_id: string): Promise<boolean> {
+    return true;
+  }
 }

@@ -25,7 +25,11 @@ export class PrismaLoanRepository implements LoanRepository {
 
   public async findAll(filters: LoanFilters = {}): Promise<Loan[]> {
     const loans = await this.database.loans.findMany({
-      where: filters.roomId ? { room_id: filters.roomId } : undefined,
+      where: {
+        ...(filters.roomId ? { room_id: filters.roomId } : {}),
+        ...(filters.instructorId ? { instructor_id: filters.instructorId } : {}),
+        ...(filters.guardaId ? { guarda_id: filters.guardaId } : {})
+      },
       orderBy: { created_at: 'desc' }
     });
     return loans.map((loan) => this.toDomain(loan));
@@ -56,6 +60,14 @@ export class PrismaLoanRepository implements LoanRepository {
     });
 
     return result.count === 0 ? null : this.findById(id);
+  }
+
+  public async isActiveInstructor(id: string): Promise<boolean> {
+    const instructor = await this.database.users.findFirst({
+      where: { id, rol: 'INSTRUCTOR', activo: true },
+      select: { id: true }
+    });
+    return instructor !== null;
   }
 
   private toDomain(loan: {

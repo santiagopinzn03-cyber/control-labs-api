@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
-import { BusinessRuleError, NotFoundError } from '../errors/domain.errors';
+import { DomainError } from '../errors/domain.errors';
 
 export const globalErrorHandler = (
   err: unknown,
@@ -26,13 +26,17 @@ export const globalErrorHandler = (
     return;
   }
 
-  if (err instanceof NotFoundError) {
-    res.status(404).json({ success: false, error: err.message });
-    return;
-  }
-
-  if (err instanceof BusinessRuleError) {
-    res.status(422).json({ success: false, error: err.message });
+  if (err instanceof DomainError) {
+    const domainErrorStatus: Record<string, number> = {
+      UNAUTHORIZED: 401,
+      FORBIDDEN: 403,
+      NOT_FOUND: 404,
+      CONFLICT: 409,
+      VALIDATION_ERROR: 400,
+      BUSINESS_RULE: 422
+    };
+    const status = domainErrorStatus[err.code] ?? 500;
+    res.status(status).json({ success: false, error: err.message });
     return;
   }
 
